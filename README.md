@@ -98,3 +98,4 @@ tests/unit/randomization.test.ts
 - Swap storage to Cloudinary: replace `lib/storage.ts`.
 - Add face validation: drop a `face-api.js` check in the client before submitting `/predict`.
 - Move to Postgres: change `datasource db { provider = "postgresql" }` in the schema and update the JSON fields from `String` to `Json`.
+# LookMax

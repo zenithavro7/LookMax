@@ -1,60 +1,117 @@
-# MetaFace (mini)
+# MetaFace
 
-A tiny beauty-rating + prediction web app. Rate photos, see progress, get an (aggregate-based) score for your own face.
+A small beauty-rating + prediction web app with a classic/luxury theme. Rate photos, see progress, get an aggregate-based score for your own face.
 
 > Scores are subjective averages, not a measure of worth. Use responsibly.
 
 ## Stack
 
 - Next.js 14 (App Router) + TypeScript
-- SQLite + Prisma
-- Plain Tailwind (no shadcn)
-- Cookie-based session (HMAC-signed, no NextAuth)
+- **Postgres** + Prisma
+- **Vercel Blob** for image uploads (falls back to local disk in dev)
+- Tailwind with a luxury palette + Cormorant Garamond / Inter
+- Cookie-based session (HMAC-signed)
 - Mock beauty scorer (deterministic from image bytes)
+- `@imgly/background-removal` (client-side WASM)
 
-No Docker, no Cloudinary, no face-api, no external services.
-
-## Quick start
+## Local dev
 
 ```bash
 cp .env.example .env
+# set DATABASE_URL to any Postgres instance (local, Neon, Supabase, Railway…)
 npm install
-npx prisma db push        # creates dev.db + applies schema
-npm run db:seed           # creates admin + sample photos
-npm run dev               # http://localhost:3000
+npx prisma db push
+npm run db:seed
+npm run dev          # http://localhost:3000
 ```
 
-Default admin login (from seed):
+Default admin login: `admin@metaface.local` / `admin123`.
 
-- email: `admin@metaface.local`
-- password: `admin123`
+Without `BLOB_READ_WRITE_TOKEN`, uploads write to `public/uploads` — fine locally.
 
-Register a separate participant account to try the rating flow.
+## Deploy to Vercel (free)
 
-## What works
+### 1. Create a free Postgres database
 
-- Register / login / logout (password + cookie)
-- Participant dashboard with progress + resume
-- Rating screen: 4 sliders, comment, submit or skip; auto-advance; save-and-resume lands on the right image
-- Gender-aware queue (male user → male celebrities etc.)
-- Mock beauty predictor with consent checkbox and recent-predictions list
-- Admin dashboard: stats + celebrity table
-- Admin upload: file or URL
-- CSV export (`/api/admin/export`)
-- Unit tests for the randomization engine (`npm test`)
+Sign up at [neon.tech](https://neon.tech), create a project, copy the **pooled**
+connection string (the one with `-pooler` in the host). It looks like:
 
-## What's intentionally NOT here
+```
+postgres://user:pass@ep-xxx-pooler.region.aws.neon.tech/neondb?sslmode=require
+```
 
-- Face validation (client-side or server-side)
-- Bulk ZIP upload
-- Real beauty model (mock only)
-- Email / magic-link auth
-- Rate limiting
-- Playwright e2e
-- Analytics charts
-- Dark mode / keyboard shortcuts
+### 2. Push your repo to GitHub
 
-Each is a small addition on top of the current scaffold.
+```bash
+git init && git add . && git commit -m "init"
+# create an empty repo on github.com, then:
+git remote add origin https://github.com/<you>/metaface.git
+git push -u origin main
+```
+
+### 3. Import the repo into Vercel
+
+- [vercel.com/new](https://vercel.com/new) → pick the repo → framework detects Next.js.
+- **Environment variables** (add all of these under "Environment Variables"):
+
+  | Key                     | Value                                               |
+  | ----------------------- | --------------------------------------------------- |
+  | `DATABASE_URL`          | Neon pooled URL from step 1                         |
+  | `AUTH_SECRET`           | `openssl rand -hex 32`                              |
+  | `SEED_ADMIN_EMAIL`      | your admin email                                    |
+  | `SEED_ADMIN_PASSWORD`   | strong password (change after first login)          |
+
+- Click **Deploy**. The build runs `prisma generate && next build`.
+
+### 4. Enable Vercel Blob
+
+In the deployed project → **Storage** tab → **Create Database** → **Blob**.
+Vercel auto-injects `BLOB_READ_WRITE_TOKEN` into all environments. Redeploy
+once so server functions pick it up.
+
+### 5. Initialize the schema + seed
+
+From your local machine, pointed at the production DB:
+
+```bash
+# Temporarily put the Neon URL into .env, then:
+DATABASE_URL="<neon-pooled-url>" npx prisma db push
+DATABASE_URL="<neon-pooled-url>" npm run db:seed
+```
+
+Or use the **Vercel CLI** to run these inside the project env:
+
+```bash
+npm i -g vercel
+vercel link
+vercel env pull .env.production
+# then run the prisma commands with --env flag or export them
+```
+
+### 6. Log in and change the admin password
+
+Visit your deployment → `/login` → sign in as admin → replace the seeded sample
+images via **Admin → Celebrity → upload**. Uploads now go to Vercel Blob.
+
+## Gotchas
+
+- **Use the Neon *pooled* URL**, not the direct one — serverless functions open many short-lived connections. Direct URLs will exhaust the connection limit.
+- **First-time background removal** downloads a ~40 MB WASM model in the browser; it's cached after that. The model never touches your server.
+- **Image uploads are capped** at 12 MB (`next.config.mjs` → `serverActions.bodySizeLimit`). Raise if you need more.
+- **Free tier limits**: Vercel Hobby has 100 GB bandwidth/mo; Neon free has 0.5 GB storage + auto-suspend; Blob free has 1 GB + 100k ops/mo. Plenty for a demo, not for traffic.
+
+## Scripts
+
+| Command             | Purpose                          |
+| ------------------- | -------------------------------- |
+| `npm run dev`       | Dev server                       |
+| `npm run build`     | Production build                 |
+| `npm run typecheck` | `tsc --noEmit`                   |
+| `npm test`          | Vitest (randomization engine)    |
+| `npm run db:push`   | Apply schema to Postgres         |
+| `npm run db:seed`   | Create admin + sample data       |
+| `npm run db:reset`  | Wipe + re-seed                   |
+| `npm run db:studio` | Prisma Studio                    |
 
 ## Layout
 
@@ -62,40 +119,21 @@ Each is a small addition on top of the current scaffold.
 app/
   (auth)/login, register       # auth pages + server actions
   dashboard                    # participant home
-  rate                         # rating screen
-  predict                      # beauty predictor
-  admin                        # admin home
-  admin/upload                 # add image
+  rate                         # rating screen (single 0-10 slider)
+  predict                      # beauty predictor with preview + descriptions
+  admin                        # celebrity grid
+  admin/celebrity/[id]         # 5-slot image manager
+  admin/celebrity/new          # add celebrity
+  admin/image-editor           # in-browser editor + bg remover
   api/admin/export             # CSV download
 lib/
-  auth.ts, session.ts          # cookie session + helpers
+  auth.ts, session.ts          # cookie session
   db.ts                        # Prisma singleton
-  storage.ts                   # local file saves
+  storage.ts                   # Vercel Blob (prod) / local disk (dev)
   beauty-model.ts              # mock scorer
-  randomization.ts             # queue builder (with repair pass)
-  rating-session.ts            # ensure/resume a user's queue
+  randomization.ts             # deterministic queue builder
+  rating-session.ts            # queue sync on admin changes
+  batch.ts                     # batch-size cookie + 100-target counter
 prisma/
   schema.prisma, seed.ts
-tests/unit/randomization.test.ts
 ```
-
-## Scripts
-
-| Command             | Purpose                                      |
-| ------------------- | -------------------------------------------- |
-| `npm run dev`       | Dev server                                   |
-| `npm run build`     | Production build                             |
-| `npm run typecheck` | `tsc --noEmit`                               |
-| `npm test`          | Vitest (randomization engine)                |
-| `npm run db:push`   | Apply schema to SQLite                       |
-| `npm run db:seed`   | Create admin + sample data                   |
-| `npm run db:reset`  | Wipe + re-seed                               |
-| `npm run db:studio` | Prisma Studio                                |
-
-## Extending
-
-- Swap the scorer: replace `scoreImage` in `lib/beauty-model.ts` with a real model call.
-- Swap storage to Cloudinary: replace `lib/storage.ts`.
-- Add face validation: drop a `face-api.js` check in the client before submitting `/predict`.
-- Move to Postgres: change `datasource db { provider = "postgresql" }` in the schema and update the JSON fields from `String` to `Json`.
-# LookMax

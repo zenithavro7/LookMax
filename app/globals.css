@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { height: 100%; }
+
+body {
+  @apply bg-ivory-50 text-onyx-900 antialiased;
+  background-image:
+    radial-gradient(70rem 45rem at -10% -10%, rgba(184, 149, 74, 0.10), transparent 60%),
+    radial-gradient(55rem 35rem at 110% 0%, rgba(124, 97, 45, 0.08), transparent 60%),
+    linear-gradient(180deg, #fbf8f1 0%, #f5efe1 100%);
+  background-attachment: fixed;
+}
+
+.dark body {
+  @apply bg-onyx-900 text-ivory-50;
+  background-image:
+    radial-gradient(70rem 45rem at -10% -10%, rgba(212, 178, 95, 0.10), transparent 60%),
+    radial-gradient(55rem 35rem at 110% 0%, rgba(184, 149, 74, 0.08), transparent 60%),
+    linear-gradient(180deg, #0c0a08 0%, #14110d 100%);
+}
+
+/* Display serif headings */
+h1, h2, h3 { font-family: var(--font-display), Georgia, serif; letter-spacing: -0.01em; }
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-ivory-200 bg-white/80 backdrop-blur-sm shadow-[0_1px_2px_rgba(20,17,13,0.04),0_8px_32px_-12px_rgba(20,17,13,0.12)];
+  }
+  .dark .card {
+    @apply border-onyx-600 bg-onyx-800/70 shadow-[0_1px_2px_rgba(0,0,0,0.4),0_8px_32px_-12px_rgba(0,0,0,0.6)];
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-md border border-gold-600/60 bg-gradient-to-b from-gold-400 to-gold-600 px-5 py-2.5 text-sm font-medium text-onyx-900 shadow-sm hover:from-gold-300 hover:to-gold-500 transition-all tracking-wide;
+  }
+  .dark .btn-primary {
+    @apply from-gold-500 to-gold-700 text-ivory-50 hover:from-gold-400 hover:to-gold-600 border-gold-500/60;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-md border border-onyx-900/15 bg-white/70 px-5 py-2.5 text-sm font-medium text-onyx-900 hover:bg-white transition-colors tracking-wide;
+  }
+  .dark .btn-secondary {
+    @apply border-ivory-50/15 bg-onyx-700/60 text-ivory-50 hover:bg-onyx-600;
+  }
+
+  .input {
+    @apply w-full rounded-md border border-onyx-900/20 bg-white/80 px-3.5 py-2.5 text-sm outline-none focus:ring-1 focus:ring-gold-500 focus:border-gold-500 transition;
+  }
+  .dark .input {
+    @apply border-ivory-50/15 bg-onyx-800/80 text-ivory-50 focus:ring-gold-400 focus:border-gold-400;
+  }
+
+  .label {
+    @apply block text-xs font-medium uppercase tracking-[0.14em] text-onyx-700;
+  }
+  .dark .label {
+    @apply text-ivory-100/80;
+  }
+
+  .muted {
+    @apply text-onyx-700/75;
+  }
+  .dark .muted {
+    @apply text-ivory-100/60;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-gold-600/30 bg-gold-300/20 px-2.5 py-0.5 text-xs font-medium text-gold-700 tracking-wide;
+  }
+  .dark .chip {
+    @apply border-gold-400/40 bg-gold-400/10 text-gold-300;
+  }
+
+  .divider-gold {
+    @apply h-px w-16 bg-gradient-to-r from-transparent via-gold-500 to-transparent;
+  }
+
+  .text-gold-gradient {
+    @apply bg-gradient-to-br from-gold-300 via-gold-500 to-gold-700 bg-clip-text text-transparent;
+  }
+}
+
+input[type="range"] {
+  accent-color: rgb(184 149 74);
+}

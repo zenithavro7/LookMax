@@ -1,0 +1,101 @@
+// Minimal schema. SQLite for easy local dev; swap to postgres later by changing
+// the datasource provider + the few `String` fields that store JSON blobs.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Enums are emulated via string fields so SQLite is happy.
+// Role:    "PARTICIPANT" | "ADMIN"
+// Gender:  "MALE" | "FEMALE" | "OTHER"
+// Status:  "PENDING" | "APPROVED" | "REJECTED"
+
+model User {
+  id             String         @id @default(cuid())
+  email          String         @unique
+  name           String
+  passwordHash   String
+  role           String         @default("PARTICIPANT")
+  gender         String
+  age            Int
+  nationality    String         @default("")
+  createdAt      DateTime       @default(now())
+  ratings        Rating[]
+  uploadedImages Image[]        @relation("UploadedBy")
+  session        RatingSession?
+  predictions    Prediction[]
+}
+
+model Celebrity {
+  id        String   @id @default(cuid())
+  name      String
+  gender    String
+  createdAt DateTime @default(now())
+  images    Image[]
+
+  @@unique([name, gender])
+}
+
+model Image {
+  id            String    @id @default(cuid())
+  celebrityId   String
+  celebrity     Celebrity @relation(fields: [celebrityId], references: [id], onDelete: Cascade)
+  url           String
+  width         Int       @default(0)
+  height        Int       @default(0)
+  uploadedById  String
+  uploadedBy    User      @relation("UploadedBy", fields: [uploadedById], references: [id])
+  qualityChecks String    @default("{}") // JSON string
+  status        String    @default("APPROVED")
+  createdAt     DateTime  @default(now())
+  ratings       Rating[]
+
+  @@index([celebrityId])
+}
+
+model Rating {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imageId        String
+  image          Image    @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  attractiveness Int
+  symmetry       Int
+  skinQuality    Int
+  overallAppeal  Int
+  comment        String?
+  skipped        Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, imageId])
+  @@index([imageId])
+}
+
+model RatingSession {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  queue        String // JSON array of image IDs
+  currentIndex Int       @default(0)
+  startedAt    DateTime  @default(now())
+  lastActiveAt DateTime  @updatedAt
+  completedAt  DateTime?
+}
+
+model Prediction {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imageUrl      String?
+  storedConsent Boolean  @default(false)
+  overallScore  Float
+  subScores     String   @default("{}") // JSON string
+  percentile    Float
+  modelVersion  String
+  createdAt     DateTime @default(now())
+}

@@ -11,7 +11,7 @@ export function BrandHeader({ right }: { right?: React.ReactNode }) {
           </span>
           <span className="flex flex-col leading-tight">
             <span className="font-serif text-xl tracking-wide">MetaFace</span>
-            <span className="text-[10px] uppercase tracking-[0.32em] muted">Maison d'Esthétique</span>
+            <span className="text-[10px] uppercase tracking-[0.32em] muted"></span>
           </span>
         </Link>
         <div className="flex items-center gap-2">

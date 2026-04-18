@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { BrandHeader } from "@/components/brand";
-import { ImageEditor } from "./editor";
+import { ImageEditor } from "./editor-client";
 
 export default async function ImageEditorPage() {
   await requireAdmin();
